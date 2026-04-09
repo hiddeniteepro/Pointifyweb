@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pointify — Earn XP, Get Paid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   POINTIFY — Full SPA, zero dependencies
+   Dark glassmorphism · Purple/cyan gradients · Syne + DM Sans
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+:root{
+  --bg:#060612;--surface:#0d0d1f;--card:rgba(255,255,255,.04);--card-h:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.08);--border-glow:rgba(139,92,246,.4);
+  --purple:#8b5cf6;--purple-l:#a78bfa;--cyan:#06b6d4;--cyan-l:#67e8f9;
+  --gold:#f59e0b;--green:#10b981;--red:#ef4444;
+  --t1:#f0f0ff;--t2:#8b8baa;--t3:#4a4a6a;
+  --gp:linear-gradient(135deg,#8b5cf6,#06b6d4);
+  --gg:linear-gradient(135deg,#10b981,#06b6d4);
+  --go:linear-gradient(135deg,#f59e0b,#ef4444);
+  --fd:'Syne',sans-serif; --fb:'DM Sans',sans-serif;
+  --sw:240px;--th:64px;
+}
+body{font-family:var(--fb);background:var(--bg);color:var(--t1);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+/* BG Orbs */
+.orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.12;animation:drift 20s ease-in-out infinite alternate}
+.o1{width:600px;height:600px;background:var(--purple);top:-200px;left:-200px}
+.o2{width:500px;height:500px;background:var(--cyan);bottom:-200px;right:-100px;animation-delay:-7s}
+.o3{width:400px;height:400px;background:var(--gold);top:40%;left:40%;animation-delay:-14s;opacity:.06}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(40px,40px) scale(1.1)}}
+
+/* Toast */
+#toasts{position:fixed;top:76px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+.toast{background:rgba(13,13,31,.96);border:1px solid var(--border);border-radius:12px;padding:13px 17px;
+  display:flex;align-items:center;gap:12px;min-width:290px;max-width:370px;
+  backdrop-filter:blur(20px);box-shadow:0 8px 32px rgba(0,0,0,.5);
+  animation:tin .3s ease;cursor:pointer}
+.toast.out{animation:tout .3s ease forwards}
+.t-icon{font-size:19px;flex-shrink:0}
+.t-title{font-size:14px;font-weight:600}
+.t-msg{font-size:12px;color:var(--t2);margin-top:2px}
+@keyframes tin{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes tout{from{transform:translateX(0);opacity:1}to{transform:translateX(120%);opacity:0}}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);
+  z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;animation:fin .2s ease}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:32px;max-width:420px;width:100%;animation:min .3s ease}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+@keyframes min{from{transform:scale(.9) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+
+/* Layout */
+.layout{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* Sidebar */
+.sidebar{width:var(--sw);height:100vh;position:fixed;left:0;top:0;
+  background:rgba(13,13,31,.9);backdrop-filter:blur(20px);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+.s-logo{padding:22px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);cursor:pointer}
+.s-logo-icon{width:34px;height:34px;background:var(--gp);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.s-logo-text{font-family:var(--fd);font-size:19px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.s-nav{flex:1;padding:14px 10px;overflow-y:auto}
+.nav-lbl{font-size:10px;font-weight:600;letter-spacing:.1em;color:var(--t3);text-transform:uppercase;padding:8px 8px 4px;margin-top:8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:10px;color:var(--t2);
+  font-size:14px;font-weight:500;transition:all .2s;margin-bottom:2px;cursor:pointer;border:1px solid transparent}
+.nav-item:hover{background:var(--card-h);color:var(--t1)}
+.nav-item.active{background:rgba(139,92,246,.15);color:var(--purple-l);border-color:rgba(139,92,246,.2)}
+.nav-icon{font-size:15px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--gp);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px}
+.s-footer{padding:14px 10px;border-top:1px solid var(--border)}
+.s-xp{background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.2);border-radius:12px;padding:12px;text-align:center}
+.s-xp-val{font-family:var(--fd);font-size:20px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.s-xp-lbl{font-size:11px;color:var(--t3)}
+
+/* Main */
+.main{margin-left:var(--sw);flex:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* Topbar */
+.topbar{height:var(--th);background:rgba(6,6,18,.8);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;
+  justify-content:space-between;padding:0 26px;position:sticky;top:0;z-index:50}
+.tb-title{font-family:var(--fd);font-size:17px;font-weight:700}
+.tb-right{display:flex;align-items:center;gap:11px}
+.tb-xp{display:flex;align-items:center;gap:6px;background:rgba(139,92,246,.1);
+  border:1px solid rgba(139,92,246,.2);border-radius:999px;padding:6px 13px;
+  font-size:13px;font-weight:600;color:var(--purple-l)}
+.av{width:34px;height:34px;background:var(--gp);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;cursor:pointer}
+
+/* Pages */
+.page{display:none;flex:1;padding:30px 26px;max-width:1160px}
+.page.active{display:block}
+.ph{margin-bottom:26px}
+.ph h1{font-family:var(--fd);font-size:26px;font-weight:800;margin-bottom:4px}
+.ph p{color:var(--t2);font-size:13px}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;backdrop-filter:blur(10px);transition:all .25s}
+.card:hover{border-color:rgba(255,255,255,.12)}
+.stat-card{padding:22px;display:flex;flex-direction:column;gap:7px}
+.sc-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:3px}
+.sc-val{font-family:var(--fd);font-size:26px;font-weight:800;line-height:1}
+.sc-lbl{font-size:12px;color:var(--t2)}
+.sc-sub{font-size:11px;color:var(--t3);margin-top:3px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:10px 19px;border-radius:10px;font-family:var(--fb);font-size:14px;
+  font-weight:600;border:none;cursor:pointer;transition:all .2s;text-decoration:none;white-space:nowrap}
+.btn-p{background:var(--gp);color:#fff;box-shadow:0 4px 20px rgba(139,92,246,.35)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(139,92,246,.5)}
+.btn-s{background:var(--card);color:var(--t1);border:1px solid var(--border)}
+.btn-s:hover{background:var(--card-h)}
+.btn-g{background:var(--go);color:#fff;box-shadow:0 4px 20px rgba(245,158,11,.3)}
+.btn-g:hover{transform:translateY(-1px)}
+.btn-gr{background:var(--gg);color:#fff}
+.btn-lg{padding:13px 26px;font-size:15px;border-radius:12px}
+.btn-sm{padding:7px 13px;font-size:12px;border-radius:8px}
+.btn-fw{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+
+/* Form */
+.fg{margin-bottom:18px}
+.fl{display:block;font-size:13px;font-weight:500;color:var(--t2);margin-bottom:7px}
+.fi,.fs{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:10px;padding:11px 15px;color:var(--t1);font-family:var(--fb);font-size:14px;
+  transition:all .2s;outline:none;appearance:none}
+.fi:focus,.fs:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,.15)}
+.fi::placeholder{color:var(--t3)}
+
+/* Progress bar */
+.pb{height:8px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+.pf{height:100%;background:var(--gp);border-radius:999px;transition:width .6s ease}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.bp{background:rgba(139,92,246,.15);color:var(--purple-l);border:1px solid rgba(139,92,246,.2)}
+.bg2{background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.2)}
+.bo{background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.2)}
+.bc{background:rgba(6,182,212,.15);color:var(--cyan-l);border:1px solid rgba(6,182,212,.2)}
+.br{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+
+/* Spinner */
+.spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;
+  border-radius:50%;animation:sp .6s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Text helpers */
+.tg{background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.divider{height:1px;background:var(--border);margin:22px 0}
+
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+
+/* ============ PAGE-SPECIFIC ============ */
+
+/* Auth */
+.auth-wrap{position:relative;z-index:1;width:100%;max-width:420px;margin:0 auto}
+.auth-page{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.auth-card{background:rgba(13,13,31,.92);border:1px solid var(--border);border-radius:22px;padding:34px;backdrop-filter:blur(20px)}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-title{font-family:var(--fd);font-size:24px;font-weight:800;margin-bottom:5px}
+.auth-sub{color:var(--t2);font-size:13px;margin-bottom:26px}
+.auth-foot{text-align:center;margin-top:18px;font-size:13px;color:var(--t2)}
+.auth-foot a{color:var(--purple-l);text-decoration:none;cursor:pointer}
+.err-msg{font-size:12px;color:var(--red);margin-bottom:12px;display:none}
+
+/* XP hero (dashboard) */
+.xp-hero{background:linear-gradient(135deg,rgba(139,92,246,.2),rgba(6,182,212,.12));
+  border:1px solid rgba(139,92,246,.3);border-radius:22px;padding:38px;text-align:center;margin-bottom:22px}
+.xp-big{font-family:var(--fd);font-size:clamp(44px,7vw,76px);font-weight:800;background:var(--gp);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;
+  animation:zin .6s ease}
+@keyframes zin{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.xp-usd{font-size:20px;color:var(--t2);margin:8px 0 22px}
+
+/* Ad page */
+.ad-arena{background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(6,182,212,.08));
+  border:1px solid rgba(139,92,246,.25);border-radius:22px;padding:44px 36px;text-align:center;margin-bottom:22px}
+.watch-wrap{position:relative;display:inline-block;margin:28px 0}
+.pulse{position:absolute;top:50%;left:50%;width:160px;height:160px;border-radius:50%;
+  border:2px solid rgba(139,92,246,.4);transform:translate(-50%,-50%);animation:rp 2s ease-out infinite}
+.pulse:nth-child(2){animation-delay:.5s}
+.pulse:nth-child(3){animation-delay:1s}
+@keyframes rp{0%{transform:translate(-50%,-50%) scale(1);opacity:.8}100%{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
+.watch-btn{width:155px;height:155px;border-radius:50%;background:var(--gp);border:none;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 0 55px rgba(139,92,246,.4);transition:all .3s;position:relative;z-index:1;color:#fff;font-family:var(--fd)}
+.watch-btn:hover:not(:disabled){transform:scale(1.05);box-shadow:0 0 75px rgba(139,92,246,.6)}
+.watch-btn:disabled{opacity:.7;cursor:not-allowed}
+.wb-icon{font-size:38px}
+.wb-lbl{font-size:13px;font-weight:700}
+
+/* Timer ring */
+.timer-ring{position:relative;width:155px;height:155px;margin:28px auto}
+.t-svg{transform:rotate(-90deg)}
+.t-track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:6}
+.t-fill{fill:none;stroke:url(#tg);stroke-width:6;stroke-linecap:round;stroke-dasharray:440;stroke-dashoffset:440;transition:stroke-dashoffset 1s linear}
+.t-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.t-num{font-family:var(--fd);font-size:34px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+/* Task cards */
+.tasks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:15px}
+.t-card{background:var(--card);border:1px solid var(--border);border-radius:19px;padding:22px;
+  display:flex;flex-direction:column;gap:13px;transition:all .25s;position:relative}
+.t-card:hover{border-color:rgba(139,92,246,.3);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.t-card.done{opacity:.6}
+.t-card.done::after{content:'✅ Done';position:absolute;top:14px;right:14px;
+  background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.25);
+  border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600}
+.t-head{display:flex;gap:13px;align-items:flex-start}
+.t-icon2{width:50px;height:50px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.t-name{font-family:var(--fd);font-size:15px;font-weight:700;margin-bottom:3px}
+.t-prov{font-size:11px;color:var(--t3)}
+.t-desc{font-size:13px;color:var(--t2);line-height:1.5}
+.t-foot{display:flex;align-items:center;justify-content:space-between;gap:11px;margin-top:auto}
+.t-rew{font-family:var(--fd);font-size:19px;font-weight:800;background:var(--gp);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.t-rew-sub{font-size:11px;color:var(--t3)}
+
+/* Wallet */
+.w-hero{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(6,182,212,.1));
+  border:1px solid rgba(16,185,129,.25);border-radius:22px;padding:36px;
+  display:flex;align-items:center;justify-content:space-between;gap:28px;margin-bottom:22px;flex-wrap:wrap}
+.w-xp{font-family:var(--fd);font-size:48px;font-weight:800;background:var(--gg);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.w-usd{font-size:20px;color:var(--t2);margin-top:7px}
+
+/* Withdraw */
+.wdl{display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start}
+.method-g{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:22px}
+.m-card{background:var(--card);border:2px solid var(--border);border-radius:13px;padding:15px;
+  cursor:pointer;transition:all .2s}
+.m-card:hover{border-color:rgba(139,92,246,.3)}
+.m-card.sel{border-color:var(--purple);background:rgba(139,92,246,.08)}
+.m-sym{font-size:24px}
+.m-name{font-weight:700;font-size:14px}
+.m-type{font-size:11px;color:var(--t3);margin-top:2px}
+.sum-card{background:var(--card);border:1px solid var(--border);border-radius:19px;padding:22px;position:sticky;top:78px}
+.s-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+.s-row:last-of-type{border-bottom:none}
+.s-lbl{color:var(--t2)}
+
+/* Referral */
+.ref-hero{background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(139,92,246,.1));
+  border:1px solid rgba(245,158,11,.25);border-radius:22px;padding:36px;text-align:center;margin-bottom:22px}
+.ref-link-box{background:rgba(0,0,0,.3);border:2px solid rgba(245,158,11,.3);border-radius:13px;
+  padding:14px 18px;display:flex;align-items:center;gap:11px;max-width:540px;margin:16px auto 0}
+.ref-url{flex:1;font-size:12px;color:var(--t2);word-break:break-all;text-align:left}
+.ref-code-big{font-family:var(--fd);font-size:24px;font-weight:800;color:var(--gold);letter-spacing:.05em;margin-bottom:6px}
+
+/* Profile */
+.pl{display:grid;grid-template-columns:280px 1fr;gap:22px;align-items:start}
+.prof-card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:28px;text-align:center;position:sticky;top:78px}
+.prof-av{width:74px;height:74px;border-radius:18px;background:var(--gp);
+  display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;
+  margin:0 auto 14px;box-shadow:0 8px 28px rgba(139,92,246,.35)}
+.prof-name{font-family:var(--fd);font-size:20px;font-weight:800}
+.prof-email{font-size:12px;color:var(--t3);margin:4px 0 18px}
+.p-stat{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:11px;
+  padding:11px;margin-bottom:9px;text-align:left;display:flex;align-items:center;gap:11px}
+.p-stat-v{font-weight:700;font-size:15px}
+.p-stat-l{font-size:11px;color:var(--t3)}
+.settings-sec{background:var(--card);border:1px solid var(--border);border-radius:19px;padding:22px;margin-bottom:18px}
+.sec-title{font-family:var(--fd);font-size:16px;font-weight:700;margin-bottom:18px}
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border)}
+.tog-row:last-child{border-bottom:none;padding-bottom:0}
+.tog{position:relative;width:42px;height:23px;background:rgba(255,255,255,.1);border-radius:999px;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--purple)}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog.on::after{transform:translateX(19px)}
+
+/* Landing */
+.landing-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 54px;
+  position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(6,6,18,.8);
+  backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.l-logo{display:flex;align-items:center;gap:9px;cursor:pointer}
+.l-logo-icon{width:34px;height:34px;background:var(--gp);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.l-logo-txt{font-family:var(--fd);font-size:20px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.l-links{display:flex;gap:26px}
+.l-links a{color:var(--t2);text-decoration:none;font-size:13px;font-weight:500;transition:color .2s;cursor:pointer}
+.l-links a:hover{color:var(--t1)}
+.hero-sec{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:110px 36px 70px}
+.hero-inner{max-width:760px}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(139,92,246,.1);
+  border:1px solid rgba(139,92,246,.3);border-radius:999px;padding:6px 15px;font-size:12px;
+  color:var(--purple-l);margin-bottom:26px;animation:pg 2s ease-in-out infinite}
+@keyframes pg{0%,100%{box-shadow:0 0 0 0 rgba(139,92,246,.3)}50%{box-shadow:0 0 18px 3px rgba(139,92,246,.15)}}
+.hero-title{font-family:var(--fd);font-size:clamp(40px,7vw,72px);font-weight:800;line-height:1.05;margin-bottom:18px}
+.hero-sub{font-size:17px;color:var(--t2);line-height:1.6;max-width:520px;margin:0 auto 32px}
+.hero-cta{display:flex;gap:13px;justify-content:center;flex-wrap:wrap;margin-bottom:50px}
+.hero-stats{display:flex;gap:38px;justify-content:center;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:36px}
+.hs-val{font-family:var(--fd);font-size:26px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hs-lbl{font-size:11px;color:var(--t3);margin-top:3px}
+.l-section{padding:90px 54px}
+.l-label{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--purple-l);margin-bottom:11px}
+.l-title{font-family:var(--fd);font-size:34px;font-weight:800;margin-bottom:14px}
+.l-sub{font-size:15px;color:var(--t2);max-width:480px;line-height:1.6}
+.steps-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px;margin-top:48px}
+.step-c{background:var(--card);border:1px solid var(--border);border-radius:19px;padding:28px;text-align:center;transition:all .3s;position:relative;overflow:hidden}
+.step-c:hover{transform:translateY(-4px);box-shadow:0 0 40px rgba(139,92,246,.15);border-color:var(--border-glow)}
+.step-n{position:absolute;top:14px;right:17px;font-family:var(--fd);font-size:44px;font-weight:800;color:rgba(139,92,246,.07)}
+.step-ico{font-size:33px;margin-bottom:13px;display:block}
+.step-t{font-family:var(--fd);font-size:16px;font-weight:700;margin-bottom:7px}
+.step-d{font-size:13px;color:var(--t2);line-height:1.6}
+.earn-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:48px}
+.earn-c{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:26px;display:flex;gap:15px;align-items:flex-start;transition:all .25s}
+.earn-c:hover{border-color:rgba(255,255,255,.15);transform:translateX(4px)}
+.earn-ico{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+.earn-t{font-weight:700;font-size:15px;margin-bottom:5px}
+.earn-d{font-size:12px;color:var(--t2);line-height:1.5}
+.earn-xp{display:inline-block;margin-top:9px;font-size:11px;font-weight:700;color:var(--purple-l);
+  background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.2);padding:3px 9px;border-radius:999px}
+.methods-r{display:flex;gap:14px;flex-wrap:wrap;margin-top:44px}
+.meth-chip{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:13px 20px;
+  display:flex;align-items:center;gap:9px;font-size:13px;font-weight:500;transition:all .2s}
+.meth-chip:hover{border-color:rgba(139,92,246,.4);background:rgba(139,92,246,.05)}
+.l-footer{background:rgba(13,13,31,.9);border-top:1px solid var(--border);padding:42px 54px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:18px}
+.f-links{display:flex;gap:22px}
+.f-links a{color:var(--t3);text-decoration:none;font-size:12px;transition:color .2s}
+.f-links a:hover{color:var(--t1)}
+
+/* Txn row */
+.txn-r{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+.txn-r:last-child{border-bottom:none}
+.txn-ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+
+/* History row */
+.h-row{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+.h-row:last-child{border-bottom:none}
+
+/* Ref row */
+.ref-r{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+.ref-r:last-child{border-bottom:none}
+
+/* Amount input */
+.amt-wrap{position:relative}
+.amt-pre{position:absolute;left:15px;top:50%;transform:translateY(-50%);font-size:19px;font-weight:700;color:var(--t2)}
+.amt-in{width:100%;background:rgba(255,255,255,.05);border:2px solid var(--border);border-radius:12px;
+  padding:15px 15px 15px 34px;color:var(--t1);font-family:var(--fd);font-size:26px;font-weight:800;outline:none;transition:all .2s}
+.amt-in:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(139,92,246,.15)}
+.quick-a{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.q-btn{padding:5px 13px;border-radius:8px;font-size:12px;font-weight:600;background:var(--card);
+  border:1px solid var(--border);cursor:pointer;transition:all .2s;color:var(--t2)}
+.q-btn:hover{border-color:var(--purple);color:var(--purple-l)}
+
+/* Activity feed */
+.act-r{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+.act-r:last-child{border-bottom:none}
+.act-ico{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+
+/* Quick actions grid */
+.qa-g{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:26px}
+.qa-btn{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:18px 10px;
+  text-align:center;cursor:pointer;transition:all .25s;display:flex;flex-direction:column;align-items:center;gap:7px}
+.qa-btn:hover{background:var(--card-h);border-color:rgba(139,92,246,.3);transform:translateY(-3px)}
+.qa-ico{font-size:22px}
+.qa-lbl{font-size:11px;font-weight:600;color:var(--t2)}
+
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);transition:transform .3s}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .g4,.g3{grid-template-columns:1fr 1fr}
+  .g2{grid-template-columns:1fr}
+  .wdl{grid-template-columns:1fr}
+  .pl{grid-template-columns:1fr}
+  .qa-g{grid-template-columns:repeat(3,1fr)}
+  .page{padding:18px 14px}
+  .landing-nav{padding:16px 20px}
+  .l-section{padding:60px 22px}
+  .l-links{display:none}
+}
+</style>
+</head>
+<body>
+<div class="orbs"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<div id="toasts"></div>
+
+<!-- ============================================================
+     DATA STORE — mock database in localStorage
+     ============================================================ -->
+<script>
+'use strict';
+
+/* ---- DB helpers ---- */
+function dbGet(k){ try{ return JSON.parse(localStorage.getItem('pt_'+k)||'null') }catch{return null} }
+function dbSet(k,v){ localStorage.setItem('pt_'+k,JSON.stringify(v)) }
+
+function getDB(){
+  let db = dbGet('db');
+  if(!db) db = {users:[],adViews:[],taskCompletions:[],withdrawals:[]};
+  return db;
+}
+function saveDB(db){ dbSet('db',db) }
+
+/* ---- Session ---- */
+function getUser(){ return dbGet('user') }
+function setUser(u){ dbSet('user',u) }
+function clearSession(){ localStorage.removeItem('pt_user'); localStorage.removeItem('pt_token') }
+function isLoggedIn(){ return !!getUser() }
+
+/* ---- XP helpers ---- */
+const XP_PER_AD   = 10;
+const XP_TO_USD   = 1000;
+const MAX_ADS_DAY = 30;
+const AD_COOLDOWN = 30; // seconds
+const TASKS_DATA  = [
+  {id:'t1',name:'Complete Survey',desc:'Share opinions on consumer products.',xp:150,cat:'survey',diff:'easy',time:'5 min',provider:'CPX Research'},
+  {id:'t2',name:'Free Trial Sign-Up',desc:'Register for a premium streaming service.',xp:500,cat:'offer',diff:'medium',time:'3 min',provider:'AdGate Media'},
+  {id:'t3',name:'Play Mobile Game',desc:'Reach level 5 in a featured mobile game.',xp:300,cat:'gaming',diff:'medium',time:'15 min',provider:'OfferToro'},
+  {id:'t4',name:'Install App',desc:'Download and open a sponsored application.',xp:100,cat:'install',diff:'easy',time:'2 min',provider:'Lootably'},
+  {id:'t5',name:'Watch Sponsored Video',desc:'Watch a 3-minute video to completion.',xp:75,cat:'video',diff:'easy',time:'3 min',provider:'AdGate Media'},
+  {id:'t6',name:'Premium Purchase',desc:'Make an in-app purchase in a featured app.',xp:2000,cat:'purchase',diff:'hard',time:'5 min',provider:'OfferToro'},
+];
+
+function xpToUsd(xp){ return '$'+(xp/XP_TO_USD).toFixed(2) }
+function fmtXP(xp)  { return Number(xp||0).toLocaleString()+' XP' }
+function fmtUsd(n)  { return '$'+Number(n||0).toFixed(2) }
+function timeAgo(iso){
+  const d=Date.now()-new Date(iso).getTime(),m=Math.floor(d/60000);
+  if(m<1)return'just now';if(m<60)return m+'m ago';
+  const h=Math.floor(m/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago';
+}
+function genCode(u){ return u.substring(0,4).toUpperCase()+Math.random().toString(36).substring(2,7).toUpperCase() }
+
+/* ---- Ads per day for current user ---- */
+function getAdsToday(uid){
+  const db=getDB(),today=new Date().toDateString();
+  return db.adViews.filter(v=>v.uid===uid&&new Date(v.ts).toDateString()===today);
+}
+
+/* ---- Task completion check ---- */
+function hasCompletedTask(uid,tid){
+  return getDB().taskCompletions.some(c=>c.uid===uid&&c.tid===tid);
+}
+
+/* ---- Transaction history ---- */
+function getTxns(uid){
+  const db=getDB();
+  const ads=db.adViews.filter(v=>v.uid===uid).map(v=>({type:'ad',xp:v.xp,ts:v.ts,label:'Watched Ad'}));
+  const tasks=db.taskCompletions.filter(c=>c.uid===uid).map(c=>({type:'task',xp:c.xp,ts:c.ts,label:c.name}));
+  return [...ads,...tasks].sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+}
+</script>
+
+<!-- ============================================================
+     UI ENGINE
+     ============================================================ -->
+<script>
+/* ---- Toast ---- */
+function toast(type,title,msg=''){
+  const icons={success:'✅',error:'❌',info:'💡',warning:'⚠️'};
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<div class="t-icon">${icons[type]||'📢'}</div><div><div class="t-title">${title}</div>${msg?`<div class="t-msg">${msg}</div>`:''}</div>`;
+  document.getElementById('toasts').appendChild(t);
+  t.addEventListener('click',()=>dismiss(t));
+  setTimeout(()=>dismiss(t),4000);
+}
+function dismiss(el){
+  el.classList.add('out');
+  setTimeout(()=>el.remove(),300);
+}
+
+/* ---- Modal ---- */
+function modal(html,cb){
+  const o=document.createElement('div');
+  o.className='overlay';
+  o.innerHTML=`<div class="modal">${html}</div>`;
+  o.addEventListener('click',e=>{ if(e.target===o){o.remove();if(cb)cb();} });
+  document.body.appendChild(o);
+  return o;
+}
+
+/* ---- Router ---- */
+const pages={};
+function route(name){
+  // If not logged in, redirect to landing or auth
+  const pub=['landing','login','signup'];
+  if(!isLoggedIn()&&!pub.includes(name)) name='landing';
+  if(isLoggedIn()&&(name==='login'||name==='signup'||name==='landing')) name='dashboard';
+
+  // Hide all page shells
+  document.querySelectorAll('.page-shell').forEach(p=>p.classList.remove('active'));
+  const shell=document.getElementById('shell-'+name);
+  if(shell) shell.classList.add('active');
+
+  // Show/hide layout elements
+  const authed=isLoggedIn();
+  document.getElementById('app-sidebar').style.display  = authed?'flex':'none';
+  document.getElementById('app-topbar').style.display   = authed?'flex':'none';
+  document.getElementById('app-main').style.marginLeft  = authed?'var(--sw)':'0';
+
+  // Update active nav
+  document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+  const ni=document.querySelector(`.nav-item[data-page="${name}"]`);
+  if(ni) ni.classList.add('active');
+
+  // Update topbar title
+  const titles={dashboard:'Dashboard',ads:'Watch Ads',tasks:'Tasks',wallet:'Wallet',withdraw:'Withdraw',referrals:'Referrals',profile:'Profile'};
+  const ttel=document.getElementById('tb-title');
+  if(ttel) ttel.textContent=titles[name]||'Pointify';
+
+  // Update topbar XP
+  refreshTopbar();
+
+  // Run page init
+  if(pages[name]) pages[name]();
+}
+
+function refreshTopbar(){
+  const u=getUser();
+  if(!u) return;
+  const xpEl=document.getElementById('tb-xp-val');
+  const sxpEl=document.getElementById('s-xp-val');
+  const sxpLbl=document.getElementById('s-xp-lbl');
+  if(xpEl) xpEl.textContent=Number(u.xp||0).toLocaleString()+' XP';
+  if(sxpEl) sxpEl.textContent=Number(u.xp||0).toLocaleString();
+  if(sxpLbl) sxpLbl.textContent='XP Balance · '+xpToUsd(u.xp||0);
+  const avEl=document.getElementById('tb-av');
+  if(avEl) avEl.textContent=(u.username||'?')[0].toUpperCase();
+}
+</script>
+
+<!-- ============================================================
+     HTML STRUCTURE
+     ============================================================ -->
+
+<!-- Sidebar -->
+<aside class="sidebar" id="app-sidebar" style="display:none">
+  <div class="s-logo" onclick="route('dashboard')">
+    <div class="s-logo-icon">⚡</div>
+    <span class="s-logo-txt">Pointify</span>
+  </div>
+  <nav class="s-nav">
+    <div class="nav-lbl">Main Menu</div>
+    <div class="nav-item" data-page="dashboard" onclick="route('dashboard')"><span class="nav-icon">⚡</span>Dashboard</div>
+    <div class="nav-item" data-page="ads"       onclick="route('ads')"><span class="nav-icon">📺</span>Watch Ads<span class="nav-badge">EARN</span></div>
+    <div class="nav-item" data-page="tasks"     onclick="route('tasks')"><span class="nav-icon">✅</span>Tasks<span class="nav-badge">EARN</span></div>
+    <div class="nav-item" data-page="wallet"    onclick="route('wallet')"><span class="nav-icon">💰</span>Wallet</div>
+    <div class="nav-item" data-page="withdraw"  onclick="route('withdraw')"><span class="nav-icon">💸</span>Withdraw</div>
+    <div class="nav-item" data-page="referrals" onclick="route('referrals')"><span class="nav-icon">🔗</span>Referrals</div>
+    <div class="nav-item" data-page="profile"   onclick="route('profile')"><span class="nav-icon">👤</span>Profile</div>
+  </nav>
+  <div class="s-footer">
+    <div class="s-xp">
+      <div class="s-xp-val" id="s-xp-val">0</div>
+      <div class="s-xp-lbl" id="s-xp-lbl">XP Balance</div>
+    </div>
+    <button class="btn btn-s btn-fw btn-sm" style="margin-top:9px" onclick="doLogout()">🚪 Sign Out</button>
+  </div>
+</aside>
+
+<!-- Topbar -->
+<div id="app-topbar" class="topbar" style="display:none;position:fixed;top:0;left:var(--sw);right:0;z-index:99">
+  <div class="tb-title" id="tb-title">Dashboard</div>
+  <div class="tb-right">
+    <div class="tb-xp">⚡ <span id="tb-xp-val">0 XP</span></div>
+    <div class="av" id="tb-av" onclick="route('profile')">?</div>
+  </div>
+</div>
+
+<!-- Main wrapper -->
+<div id="app-main" style="margin-left:0;margin-top:0">
+
+<!-- ===================== LANDING ===================== -->
+<div class="page-shell" id="shell-landing">
+  <nav class="landing-nav">
+    <div class="l-logo" onclick="route('landing')">
+      <div class="l-logo-icon">⚡</div>
+      <span class="l-logo-txt">Pointify</span>
+    </div>
+    <div class="l-links">
+      <a onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">How it works</a>
+      <a onclick="document.getElementById('sec-earn').scrollIntoView({behavior:'smooth'})">Ways to Earn</a>
+      <a onclick="document.getElementById('sec-wd').scrollIntoView({behavior:'smooth'})">Withdraw</a>
+    </div>
+    <div style="display:flex;gap:9px">
+      <button class="btn btn-s btn-sm" onclick="route('login')">Log in</button>
+      <button class="btn btn-p btn-sm" onclick="route('signup')">Get Started →</button>
+    </div>
+  </nav>
+  <!-- Hero -->
+  <div class="hero-sec">
+    <div class="hero-inner">
+      <div class="hero-badge">✨ Real rewards. Zero investment.</div>
+      <h1 class="hero-title">Earn Real <span class="tg">Crypto & Cash</span> for Your Attention</h1>
+      <p class="hero-sub">Watch ads, complete tasks, convert XP into real money. Withdraw via USDT, BTC, PayPal, or bank.</p>
+      <div class="hero-cta">
+        <button class="btn btn-p btn-lg" onclick="route('signup')">Start Earning Free →</button>
+        <button class="btn btn-s btn-lg" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">See how it works</button>
+      </div>
+      <div class="hero-stats">
+        <div><div class="hs-val">$50K+</div><div class="hs-lbl">Paid out</div></div>
+        <div><div class="hs-val">120K</div><div class="hs-lbl">Members</div></div>
+        <div><div class="hs-val">1000</div><div class="hs-lbl">XP = $1.00</div></div>
+        <div><div class="hs-val">4.8★</div><div class="hs-lbl">Rating</div></div>
+      </div>
+    </div>
+  </div>
+  <!-- How it works -->
+  <div class="l-section" id="sec-how" style="background:rgba(255,255,255,.01);border-top:1px solid var(--border)">
+    <div class="l-label">Simple Process</div>
+    <h2 class="l-title">How <span class="tg">Pointify</span> Works</h2>
+    <p class="l-sub">Earn XP in minutes and convert to real money whenever you're ready.</p>
+    <div class="steps-g">
+      <div class="step-c"><span class="step-n">01</span><span class="step-ico">📝</span><div class="step-t">Create Account</div><p class="step-d">Sign up in 30 seconds. Get 100 XP welcome bonus instantly.</p></div>
+      <div class="step-c"><span class="step-n">02</span><span class="step-ico">📺</span><div class="step-t">Watch & Complete</div><p class="step-d">Watch ads and complete offers to accumulate XP daily.</p></div>
+      <div class="step-c"><span class="step-n">03</span><span class="step-ico">💰</span><div class="step-t">Earn XP</div><p class="step-d">1000 XP = $1.00. Track your balance in real time.</p></div>
+      <div class="step-c"><span class="step-n">04</span><span class="step-ico">💸</span><div class="step-t">Withdraw</div><p class="step-d">Cash out to USDT, BTC, PayPal, or bank. Min $5.</p></div>
+    </div>
+  </div>
+  <!-- Ways to earn -->
+  <div class="l-section" id="sec-earn">
+    <div class="l-label">Earning Methods</div>
+    <h2 class="l-title">Multiple Ways to <span class="tg">Earn</span></h2>
+    <div class="earn-g">
+      <div class="earn-c"><div class="earn-ico" style="background:rgba(139,92,246,.15)">📺</div><div><div class="earn-t">Watch Ads</div><p class="earn-d">View 30-second video ads. Up to 30 per day.</p><span class="earn-xp">+10 XP per ad</span></div></div>
+      <div class="earn-c"><div class="earn-ico" style="background:rgba(6,182,212,.15)">📋</div><div><div class="earn-t">Surveys</div><p class="earn-d">Share your opinions with top research firms.</p><span class="earn-xp">+75–300 XP</span></div></div>
+      <div class="earn-c"><div class="earn-ico" style="background:rgba(16,185,129,.15)">🎮</div><div><div class="earn-t">Play Games</div><p class="earn-d">Download and play featured mobile games.</p><span class="earn-xp">+100–2000 XP</span></div></div>
+      <div class="earn-c"><div class="earn-ico" style="background:rgba(245,158,11,.15)">🔗</div><div><div class="earn-t">Refer Friends</div><p class="earn-d">Earn bonus XP for every friend who joins.</p><span class="earn-xp">+50 XP each</span></div></div>
+    </div>
+  </div>
+  <!-- Withdraw methods -->
+  <div class="l-section" id="sec-wd" style="background:rgba(255,255,255,.01);border-top:1px solid var(--border)">
+    <div class="l-label">Cash Out</div>
+    <h2 class="l-title">Withdraw Your <span class="tg">Earnings</span></h2>
+    <p class="l-sub">Multiple withdrawal options. Minimum just $5.</p>
+    <div class="methods-r">
+      <div class="meth-chip"><span>₮</span> USDT (TRC-20)</div>
+      <div class="meth-chip"><span>₿</span> Bitcoin</div>
+      <div class="meth-chip"><span>💙</span> PayPal</div>
+      <div class="meth-chip"><span>🏦</span> Bank Transfer</div>
+    </div>
+    <div style="margin-top:40px"><button class="btn btn-p btn-lg" onclick="route('signup')">Join Free & Start Earning →</button></div>
+  </div>
+  <!-- Footer -->
+  <div class="l-footer">
+    <div class="l-logo"><div class="l-logo-icon">⚡</div><span class="l-logo-txt">Pointify</span></div>
+    <div class="f-links"><a>Privacy</a><a>Terms</a><a>Support</a></div>
+    <div style="font-size:11px;color:var(--t3)">© 2025 Pointify</div>
+  </div>
+</div>
+
+<!-- ===================== SIGNUP ===================== -->
+<div class="page-shell" id="shell-signup">
+  <div class="auth-page">
+    <div class="auth-wrap">
+      <div class="auth-logo">
+        <div style="display:flex;align-items:center;gap:9px;justify-content:center;cursor:pointer" onclick="route('landing')">
+          <div class="s-logo-icon">⚡</div>
+          <span class="l-logo-txt" style="font-size:22px">Pointify</span>
+        </div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-title">Create Account</div>
+        <div class="auth-sub">Start earning XP and convert to real cash today.</div>
+        <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.22);border-radius:10px;padding:12px 15px;margin-bottom:22px;display:flex;align-items:center;gap:10px;font-size:13px">
+          <span style="font-size:19px">🎁</span><span>Join now and get <strong style="color:var(--green)">+100 XP free</strong> welcome bonus!</span>
+        </div>
+        <div class="fg"><label class="fl">Username</label><input type="text" id="su-user" class="fi" placeholder="your_username"></div>
+        <div class="fg"><label class="fl">Email</label><input type="email" id="su-email" class="fi" placeholder="you@example.com"></div>
+        <div class="fg"><label class="fl">Password</label><input type="password" id="su-pwd" class="fi" placeholder="Min. 8 characters"></div>
+        <div class="fg"><label class="fl">Referral Code <span style="color:var(--t3)">(optional)</span></label><input type="text" id="su-ref" class="fi" placeholder="e.g. JOHN5XYZ"></div>
+        <div class="err-msg" id="su-err"></div>
+        <button class="btn btn-p btn-fw btn-lg" id="su-btn" onclick="doSignup()">Create Account →</button>
+        <div class="auth-foot">Already have an account? <a onclick="route('login')">Log in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== LOGIN ===================== -->
+<div class="page-shell" id="shell-login">
+  <div class="auth-page">
+    <div class="auth-wrap">
+      <div class="auth-logo">
+        <div style="display:flex;align-items:center;gap:9px;justify-content:center;cursor:pointer" onclick="route('landing')">
+          <div class="s-logo-icon">⚡</div>
+          <span class="l-logo-txt" style="font-size:22px">Pointify</span>
+        </div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-title">Welcome Back</div>
+        <div class="auth-sub">Log in to continue earning XP and collecting rewards.</div>
+        <div class="fg"><label class="fl">Email</label><input type="email" id="li-email" class="fi" placeholder="you@example.com"></div>
+        <div class="fg"><label class="fl">Password</label><input type="password" id="li-pwd" class="fi" placeholder="Your password"></div>
+        <div class="err-msg" id="li-err"></div>
+        <button class="btn btn-p btn-fw btn-lg" id="li-btn" onclick="doLogin()">Log In →</button>
+        <div class="auth-foot">Don't have an account? <a onclick="route('signup')">Sign up free</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DASHBOARD ===================== -->
+<div class="page-shell" id="shell-dashboard">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-dashboard">
+      <!-- XP Hero -->
+      <div class="xp-hero">
+        <div style="font-size:12px;color:var(--t2);margin-bottom:7px">⚡ Your XP Balance</div>
+        <div class="xp-big" id="db-xp-big">0 XP</div>
+        <div class="xp-usd">≈ <span id="db-usd-big" style="color:var(--green);font-weight:700">$0.00</span></div>
+        <div style="display:flex;gap:11px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-p" onclick="route('ads')">📺 Watch Ads</button>
+          <button class="btn btn-g" onclick="route('withdraw')">💸 Withdraw</button>
+        </div>
+      </div>
+      <!-- Daily progress -->
+      <div class="card" style="padding:20px;margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-weight:600;font-size:14px">📺 Daily Ad Progress</div>
+          <div style="font-size:12px;color:var(--t2)"><span id="db-ads-today">0</span>/30 ads</div>
+        </div>
+        <div class="pb"><div class="pf" id="db-ad-bar" style="width:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--t3)">
+          <span>Resets at midnight UTC</span><span id="db-ads-xp" style="color:var(--green)">+0 XP today</span>
+        </div>
+      </div>
+      <!-- Quick actions -->
+      <h3 style="font-family:var(--fd);font-size:15px;font-weight:700;margin-bottom:13px">Quick Actions</h3>
+      <div class="qa-g" style="margin-bottom:22px">
+        <div class="qa-btn" onclick="route('ads')"><span class="qa-ico">📺</span><span class="qa-lbl">Watch Ads</span></div>
+        <div class="qa-btn" onclick="route('tasks')"><span class="qa-ico">✅</span><span class="qa-lbl">Tasks</span></div>
+        <div class="qa-btn" onclick="route('wallet')"><span class="qa-ico">💰</span><span class="qa-lbl">Wallet</span></div>
+        <div class="qa-btn" onclick="route('withdraw')"><span class="qa-ico">💸</span><span class="qa-lbl">Withdraw</span></div>
+        <div class="qa-btn" onclick="route('referrals')"><span class="qa-ico">🔗</span><span class="qa-lbl">Referrals</span></div>
+      </div>
+      <!-- Stats -->
+      <div class="g4" style="margin-bottom:22px">
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(139,92,246,.12)">📺</div><div class="sc-val" id="db-st-ads">0</div><div class="sc-lbl">Ads Watched</div><div class="sc-sub">+10 XP each</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(6,182,212,.12)">✅</div><div class="sc-val" id="db-st-tasks">0</div><div class="sc-lbl">Tasks Done</div><div class="sc-sub">Up to +2000 XP</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(16,185,129,.12)">🔗</div><div class="sc-val" id="db-st-refs">0</div><div class="sc-lbl">Referrals</div><div class="sc-sub">+50 XP each</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(245,158,11,.12)">💸</div><div class="sc-val" id="db-st-wd">$0.00</div><div class="sc-lbl">Withdrawn</div><div class="sc-sub">Lifetime</div></div>
+      </div>
+      <!-- Activity -->
+      <div class="card" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+          <h3 style="font-family:var(--fd);font-size:17px;font-weight:700">Recent Activity</h3>
+          <span style="font-size:12px;color:var(--purple-l);cursor:pointer" onclick="route('wallet')">View all →</span>
+        </div>
+        <div id="db-activity">
+          <div style="text-align:center;padding:28px;color:var(--t3);font-size:13px">No activity yet. <span style="color:var(--purple-l);cursor:pointer" onclick="route('ads')">Watch an ad</span> to start!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADS ===================== -->
+<div class="page-shell" id="shell-ads">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-ads">
+      <div class="ph"><h1>Watch Ads <span class="tg">& Earn XP</span></h1><p>Watch 30-second ads, earn 10 XP each. Up to 30 per day.</p></div>
+      <!-- Arena -->
+      <div class="ad-arena" style="margin-bottom:22px">
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:20px">
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-size:12px">📺 <span id="ad-today">0</span>/30 today</div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-size:12px">⚡ <strong>+10 XP</strong> per ad</div>
+          <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 16px;font-size:12px">⏱️ <strong>30s</strong> per ad</div>
+        </div>
+        <!-- State: idle -->
+        <div id="ad-idle">
+          <div class="watch-wrap">
+            <div class="pulse"></div><div class="pulse"></div><div class="pulse"></div>
+            <button class="watch-btn" id="watch-btn" onclick="startAd()">
+              <span class="wb-icon">▶</span><span class="wb-lbl">Watch Ad</span>
+            </button>
+          </div>
+          <p style="color:var(--t2);font-size:13px;margin-top:8px">Click to watch a sponsored video and earn XP</p>
+        </div>
+        <!-- State: watching -->
+        <div id="ad-watching" style="display:none">
+          <div class="timer-ring">
+            <svg class="t-svg" width="155" height="155" viewBox="0 0 155 155">
+              <defs><linearGradient id="tg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:#8b5cf6"/><stop offset="100%" style="stop-color:#06b6d4"/></linearGradient></defs>
+              <circle class="t-track" cx="77.5" cy="77.5" r="68"/>
+              <circle class="t-fill" id="t-circle" cx="77.5" cy="77.5" r="68"/>
+            </svg>
+            <div class="t-center"><div class="t-num" id="t-num">30</div><div style="font-size:11px;color:var(--t3)">seconds</div></div>
+          </div>
+          <div style="background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:14px;padding:20px;max-width:440px;margin:0 auto;font-size:13px;color:var(--t2)">
+            <div style="font-weight:600;margin-bottom:7px">📺 Sponsored Advertisement</div>
+            <div id="ad-copy" style="min-height:38px"></div>
+            <div style="height:4px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden;margin-top:11px">
+              <div id="ad-prog" style="height:100%;background:var(--gp);width:0%;transition:width 1s linear"></div>
+            </div>
+          </div>
+        </div>
+        <!-- State: cooldown -->
+        <div id="ad-cooldown" style="display:none;text-align:center;padding:20px 0">
+          <div style="font-size:44px;margin-bottom:14px">⏳</div>
+          <h3 style="font-family:var(--fd);font-size:20px;font-weight:700">Cooldown Active</h3>
+          <p style="color:var(--t2);margin-top:7px;font-size:14px">Next ad in <strong id="cd-timer" style="color:var(--purple-l)">30s</strong></p>
+        </div>
+        <!-- State: limit -->
+        <div id="ad-limit" style="display:none;text-align:center;padding:20px 0">
+          <div style="font-size:44px;margin-bottom:14px">🎯</div>
+          <h3 style="font-family:var(--fd);font-size:20px;font-weight:700">Daily Limit Reached!</h3>
+          <p style="color:var(--t2);margin-top:7px;font-size:13px">Come back tomorrow. Try tasks instead!</p>
+          <button class="btn btn-p" style="margin-top:18px" onclick="route('tasks')">✅ Complete Tasks →</button>
+        </div>
+        <!-- Network tags -->
+        <div style="display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:22px">
+          <span style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;padding:4px 11px;font-size:11px;color:var(--t3)">Unity Ads (TODO)</span>
+          <span style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;padding:4px 11px;font-size:11px;color:var(--t3)">AppLovin (TODO)</span>
+          <span style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:7px;padding:4px 11px;font-size:11px;color:var(--t3)">ironSource (TODO)</span>
+        </div>
+      </div>
+      <!-- Stats row -->
+      <div class="g3">
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(139,92,246,.12)">⚡</div><div class="sc-val">10 XP</div><div class="sc-lbl">Per Ad</div><div class="sc-sub">= $0.01</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(6,182,212,.12)">📅</div><div class="sc-val">300 XP</div><div class="sc-lbl">Max/Day</div><div class="sc-sub">= $0.30</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(16,185,129,.12)">💰</div><div class="sc-val">~$9</div><div class="sc-lbl">Monthly Max</div><div class="sc-sub">ads only</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TASKS ===================== -->
+<div class="page-shell" id="shell-tasks">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-tasks">
+      <div class="ph"><h1>Complete <span class="tg">Tasks & Offers</span></h1><p>Earn big XP from surveys, offers, and installs via our offerwall partners.</p></div>
+      <div style="background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:12px;padding:13px 17px;margin-bottom:20px;font-size:12px;color:var(--t2)">
+        🔌 <strong>Simulated tasks</strong> — CPX Research, AdGate, OfferToro & Lootably will be connected in production.
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:20px" id="task-filters">
+        <button class="btn btn-sm" style="border-radius:999px;background:rgba(139,92,246,.15);color:var(--purple-l);border:1px solid rgba(139,92,246,.2)" data-f="all" onclick="filterTasks('all')">All</button>
+        <button class="btn btn-s btn-sm" style="border-radius:999px" data-f="survey" onclick="filterTasks('survey')">📋 Surveys</button>
+        <button class="btn btn-s btn-sm" style="border-radius:999px" data-f="offer" onclick="filterTasks('offer')">🎁 Offers</button>
+        <button class="btn btn-s btn-sm" style="border-radius:999px" data-f="gaming" onclick="filterTasks('gaming')">🎮 Gaming</button>
+        <button class="btn btn-s btn-sm" style="border-radius:999px" data-f="install" onclick="filterTasks('install')">📲 Installs</button>
+      </div>
+      <div class="tasks-grid" id="tasks-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== WALLET ===================== -->
+<div class="page-shell" id="shell-wallet">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-wallet">
+      <div class="ph"><h1>My <span class="tg">Wallet</span></h1><p>Track XP earnings, USD value, and transaction history.</p></div>
+      <div class="w-hero">
+        <div>
+          <div style="font-size:12px;color:var(--t2);margin-bottom:7px">⚡ XP Balance</div>
+          <div class="w-xp" id="wl-xp">0 XP</div>
+          <div class="w-usd">≈ <span id="wl-usd" style="color:var(--green);font-weight:700">$0.00</span></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:11px;padding:12px 18px;text-align:center">
+            <div style="font-family:var(--fd);font-size:17px;font-weight:800;color:var(--green)">1000 XP = $1</div>
+            <div style="font-size:11px;color:var(--t3);margin-top:3px">Conversion Rate</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            <button class="btn btn-p btn-sm" onclick="route('ads')">📺 Earn More</button>
+            <button class="btn btn-g btn-sm" onclick="route('withdraw')">💸 Withdraw</button>
+          </div>
+        </div>
+      </div>
+      <!-- Breakdown -->
+      <div class="g3" style="margin-bottom:22px">
+        <div class="card" style="padding:20px"><div style="font-size:22px;margin-bottom:9px">📺</div><div style="font-size:11px;color:var(--t3);margin-bottom:5px">From Ads</div><div class="tg" style="font-family:var(--fd);font-size:20px;font-weight:800" id="wl-ads-xp">0 XP</div><div style="font-size:12px;color:var(--t2)" id="wl-ads-usd">$0.00</div></div>
+        <div class="card" style="padding:20px"><div style="font-size:22px;margin-bottom:9px">✅</div><div style="font-size:11px;color:var(--t3);margin-bottom:5px">From Tasks</div><div class="tg" style="font-family:var(--fd);font-size:20px;font-weight:800" id="wl-tasks-xp">0 XP</div><div style="font-size:12px;color:var(--t2)" id="wl-tasks-usd">$0.00</div></div>
+        <div class="card" style="padding:20px"><div style="font-size:22px;margin-bottom:9px">🔗</div><div style="font-size:11px;color:var(--t3);margin-bottom:5px">From Referrals</div><div class="tg" style="font-family:var(--fd);font-size:20px;font-weight:800" id="wl-ref-xp">0 XP</div><div style="font-size:12px;color:var(--t2)" id="wl-ref-usd">$0.00</div></div>
+      </div>
+      <!-- Transactions -->
+      <div class="card" style="padding:22px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+          <h3 style="font-family:var(--fd);font-size:17px;font-weight:700">Transactions</h3>
+          <span class="badge bp" id="wl-txn-count">0 total</span>
+        </div>
+        <div id="wl-txns"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== WITHDRAW ===================== -->
+<div class="page-shell" id="shell-withdraw">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-withdraw">
+      <div class="ph"><h1>Withdraw <span class="tg">Earnings</span></h1><p>Convert XP to real money. Minimum $5.</p></div>
+      <div style="background:rgba(6,182,212,.07);border:1px solid rgba(6,182,212,.2);border-radius:11px;padding:13px 17px;margin-bottom:20px;font-size:12px;color:var(--t2)">
+        🔌 <strong>Payment integrations pending.</strong> Coinbase, Binance Pay, Stripe & PayPal coming in production.
+      </div>
+      <div class="wdl">
+        <div>
+          <!-- Balance -->
+          <div class="card stat-card" style="flex-direction:row;align-items:center;gap:18px;margin-bottom:20px">
+            <div class="sc-icon" style="background:rgba(16,185,129,.12);margin:0">💰</div>
+            <div><div class="sc-lbl">Available Balance</div><div class="sc-val" id="wd-avail" style="font-size:20px">0 XP</div><div class="sc-sub" id="wd-avail-usd">≈ $0.00</div></div>
+          </div>
+          <!-- Methods -->
+          <div class="fg"><label class="fl">Select Method</label>
+            <div class="method-g" id="wd-methods"></div>
+          </div>
+          <!-- Destination -->
+          <div class="fg">
+            <label class="fl" id="wd-dest-lbl">Wallet / Email</label>
+            <input type="text" id="wd-dest" class="fi" placeholder="Enter destination...">
+          </div>
+          <!-- Amount -->
+          <div class="fg">
+            <label class="fl">Amount (USD)</label>
+            <div class="amt-wrap">
+              <span class="amt-pre">$</span>
+              <input type="number" id="wd-amt" class="amt-in" placeholder="0.00" min="5" step="0.01" oninput="updateWdSummary()">
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:7px;font-size:11px">
+              <span style="color:var(--t3)">Min: $5.00</span>
+              <span id="wd-xp-hint" style="color:var(--purple-l)">= 0 XP</span>
+            </div>
+            <div class="quick-a">
+              <span class="q-btn" onclick="document.getElementById('wd-amt').value=5;updateWdSummary()">$5</span>
+              <span class="q-btn" onclick="document.getElementById('wd-amt').value=10;updateWdSummary()">$10</span>
+              <span class="q-btn" onclick="document.getElementById('wd-amt').value=25;updateWdSummary()">$25</span>
+              <span class="q-btn" onclick="wdSetMax()">MAX</span>
+            </div>
+          </div>
+          <div class="err-msg" id="wd-err"></div>
+          <button class="btn btn-g btn-fw btn-lg" onclick="submitWd()">💸 Submit Withdrawal</button>
+        </div>
+        <!-- Summary -->
+        <div>
+          <div class="sum-card" style="margin-bottom:18px">
+            <div style="font-family:var(--fd);font-weight:700;margin-bottom:15px">Summary</div>
+            <div class="s-row"><span class="s-lbl">Amount</span><span id="sm-amt">$0.00</span></div>
+            <div class="s-row"><span class="s-lbl">XP Cost</span><span id="sm-xp">0 XP</span></div>
+            <div class="s-row"><span class="s-lbl">Method</span><span id="sm-meth">—</span></div>
+            <div class="s-row"><span class="s-lbl">Fee</span><span id="sm-fee" style="color:var(--green)">Free</span></div>
+            <div class="s-row" style="border-top:1px solid var(--border);margin-top:7px;padding-top:14px"><span class="s-lbl" style="font-weight:600">You Receive</span><span id="sm-recv" style="color:var(--gold);font-size:17px;font-weight:700">$0.00</span></div>
+            <div class="s-row" style="border:none;padding-top:0"><span class="s-lbl">Processing</span><span id="sm-time">—</span></div>
+          </div>
+          <!-- History -->
+          <div class="card" style="padding:19px">
+            <div style="font-family:var(--fd);font-size:15px;font-weight:700;margin-bottom:14px">History</div>
+            <div id="wd-history"><div style="text-align:center;padding:20px;color:var(--t3);font-size:12px">No withdrawals yet</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== REFERRALS ===================== -->
+<div class="page-shell" id="shell-referrals">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-referrals">
+      <div class="ph"><h1>Referral <span class="tg">Program</span></h1><p>Invite friends and earn +50 XP per referral.</p></div>
+      <div class="ref-hero">
+        <div style="font-size:52px;margin-bottom:14px">🔗</div>
+        <h2 style="font-family:var(--fd);font-size:26px;font-weight:800;margin-bottom:7px">Earn <span style="color:var(--gold)">+50 XP</span> Per Referral</h2>
+        <p style="color:var(--t2);max-width:430px;margin:0 auto 22px;font-size:14px;line-height:1.6">Share your link. When a friend signs up, you get XP automatically.</p>
+        <div style="margin-bottom:10px"><div style="font-size:11px;color:var(--t3);margin-bottom:5px">Your Referral Code</div><div class="ref-code-big" id="ref-code">—</div></div>
+        <div class="ref-link-box">
+          <div class="ref-url" id="ref-url-el">Loading...</div>
+          <button class="btn btn-g btn-sm" onclick="copyRefLink()">📋 Copy</button>
+        </div>
+        <div style="display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+          <button class="btn btn-sm" style="background:#1da1f2;color:#fff" onclick="shareTwitterRef()">🐦 Share on X</button>
+          <button class="btn btn-s btn-sm" onclick="copyRefLink()">🔗 Copy Link</button>
+        </div>
+      </div>
+      <div class="g4" style="margin-bottom:22px">
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(245,158,11,.12)">👥</div><div class="sc-val" id="ref-total">0</div><div class="sc-lbl">Total Referrals</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(139,92,246,.12)">📅</div><div class="sc-val" id="ref-month">0</div><div class="sc-lbl">This Month</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(16,185,129,.12)">⚡</div><div class="sc-val" id="ref-xp">0 XP</div><div class="sc-lbl">XP Earned</div></div>
+        <div class="card stat-card"><div class="sc-icon" style="background:rgba(6,182,212,.12)">💰</div><div class="sc-val" id="ref-usd">$0.00</div><div class="sc-lbl">USD Value</div></div>
+      </div>
+      <div class="card" style="padding:22px">
+        <div style="font-family:var(--fd);font-size:17px;font-weight:700;margin-bottom:16px">Your Referrals</div>
+        <div id="ref-list"><div style="text-align:center;padding:28px;color:var(--t3);font-size:13px">No referrals yet. Share your link!</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PROFILE ===================== -->
+<div class="page-shell" id="shell-profile">
+  <div style="margin-top:var(--th)">
+    <div class="page active" id="page-profile">
+      <div class="ph"><h1>My <span class="tg">Profile</span></h1><p>Manage your account settings.</p></div>
+      <div class="pl">
+        <div>
+          <div class="prof-card">
+            <div class="prof-av" id="pr-av">?</div>
+            <div class="prof-name" id="pr-name">—</div>
+            <div class="prof-email" id="pr-email">—</div>
+            <div class="p-stat"><span style="font-size:18px">⚡</span><div><div class="p-stat-v" id="pr-xp">0 XP</div><div class="p-stat-l">Balance</div></div></div>
+            <div class="p-stat"><span style="font-size:18px">📺</span><div><div class="p-stat-v" id="pr-ads">0</div><div class="p-stat-l">Ads Watched</div></div></div>
+            <div class="p-stat"><span style="font-size:18px">✅</span><div><div class="p-stat-v" id="pr-tasks">0</div><div class="p-stat-l">Tasks Done</div></div></div>
+            <div class="p-stat" style="background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.2)"><span style="font-size:18px">🔗</span><div><div class="p-stat-v" id="pr-code" style="color:var(--gold);font-size:13px;letter-spacing:.05em">—</div><div class="p-stat-l">Referral Code</div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="settings-sec">
+            <div class="sec-title">👤 Account</div>
+            <div class="fg"><label class="fl">Username</label><input type="text" id="pr-edit-user" class="fi"></div>
+            <div class="fg"><label class="fl">Email</label><input type="email" id="pr-edit-email" class="fi" disabled></div>
+            <button class="btn btn-p" onclick="toast('success','Saved!','Profile updated.')">Save Changes</button>
+          </div>
+          <div class="settings-sec">
+            <div class="sec-title">🔔 Notifications</div>
+            <div class="tog-row"><div><div style="font-size:14px;font-weight:500">Email Notifications</div><div style="font-size:12px;color:var(--t3)">Withdrawal & update emails</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="tog-row"><div><div style="font-size:14px;font-weight:500">Daily Reminders</div><div style="font-size:12px;color:var(--t3)">When ad limit resets</div></div><div class="tog on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="tog-row"><div><div style="font-size:14px;font-weight:500">New Task Alerts</div><div style="font-size:12px;color:var(--t3)">High-value tasks available</div></div><div class="tog" onclick="this.classList.toggle('on')"></div></div>
+          </div>
+          <div style="background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.2);border-radius:18px;padding:22px">
+            <div style="font-family:var(--fd);font-size:16px;font-weight:700;color:var(--red);margin-bottom:13px">⚠️ Danger Zone</div>
+            <button class="btn btn-sm" style="background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.3)" onclick="toast('info','Contact support','Email support@pointify.app to delete your account.')">🗑️ Delete Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end app-main -->
+
+<!-- ============================================================
+     PAGE LOGIC
+     ============================================================ -->
+<script>
+/* ============ AUTH ============ */
+function doSignup(){
+  const btn=document.getElementById('su-btn');
+  const err=document.getElementById('su-err');
+  const username=document.getElementById('su-user').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const pwd=document.getElementById('su-pwd').value;
+  const ref=document.getElementById('su-ref').value.trim();
+
+  err.style.display='none';
+  if(!username||!email||!pwd){err.textContent='All fields required.';err.style.display='block';return}
+  if(pwd.length<8){err.textContent='Password must be at least 8 characters.';err.style.display='block';return}
+
+  const db=getDB();
+  if(db.users.find(u=>u.email===email.toLowerCase())){
+    err.textContent='An account with this email already exists.';err.style.display='block';return;
+  }
+
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Creating...';
+
+  setTimeout(()=>{
+    const user={
+      id:'u_'+Date.now(),username,email:email.toLowerCase(),
+      pwd:btoa(pwd), // NOT secure — use bcrypt in production
+      xp:100,cash:0,
+      referral_code:genCode(username),
+      referred_by:ref||null,
+      referral_xp:0,
+      ads_total:0,tasks_total:0,
+      joined:new Date().toISOString(),last_login:new Date().toISOString()
+    };
+    db.users.push(user);saveDB(db);
+    setUser(user);
+    toast('success','Welcome to Pointify! 🎉',`You got 100 XP to start!`);
+    btn.disabled=false;btn.innerHTML='Create Account →';
+    route('dashboard');
+  },900);
+}
+
+function doLogin(){
+  const btn=document.getElementById('li-btn');
+  const err=document.getElementById('li-err');
+  const email=document.getElementById('li-email').value.trim();
+  const pwd=document.getElementById('li-pwd').value;
+
+  err.style.display='none';
+  if(!email||!pwd){err.textContent='Email and password required.';err.style.display='block';return}
+
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Logging in...';
+
+  setTimeout(()=>{
+    const db=getDB();
+    const user=db.users.find(u=>u.email===email.toLowerCase()&&u.pwd===btoa(pwd));
+    if(!user){
+      err.textContent='Invalid email or password.';err.style.display='block';
+      btn.disabled=false;btn.innerHTML='Log In →';return;
+    }
+    user.last_login=new Date().toISOString();saveDB(db);
+    setUser(user);
+    toast('success','Welcome back!',`You have ${Number(user.xp).toLocaleString()} XP`);
+    btn.disabled=false;btn.innerHTML='Log In →';
+    route('dashboard');
+  },700);
+}
+
+function doLogout(){
+  clearSession();
+  route('landing');
+  toast('info','Signed out','See you soon!');
+}
+
+/* ============ DASHBOARD ============ */
+pages.dashboard=function(){
+  const u=getUser();if(!u)return;
+  document.getElementById('db-xp-big').textContent=fmtXP(u.xp);
+  document.getElementById('db-usd-big').textContent=xpToUsd(u.xp);
+  document.getElementById('db-st-ads').textContent=u.ads_total||0;
+  document.getElementById('db-st-tasks').textContent=u.tasks_total||0;
+
+  const adsToday=getAdsToday(u.id).length;
+  document.getElementById('db-ads-today').textContent=adsToday;
+  document.getElementById('db-ad-bar').style.width=(adsToday/30*100)+'%';
+  document.getElementById('db-ads-xp').textContent=`+${adsToday*10} XP today`;
+
+  const db=getDB();
+  // Stats
+  const myRefs=db.users.filter(u2=>u2.referred_by===u.id).length;
+  document.getElementById('db-st-refs').textContent=myRefs;
+  const wd=db.withdrawals.filter(w=>w.uid===u.id&&w.status==='pending');
+  document.getElementById('db-st-wd').textContent=fmtUsd(0);
+
+  // Activity
+  const txns=getTxns(u.id).slice(0,8);
+  const feedEl=document.getElementById('db-activity');
+  if(!txns.length){
+    feedEl.innerHTML=`<div style="text-align:center;padding:28px;color:var(--t3);font-size:13px">No activity yet. <span style="color:var(--purple-l);cursor:pointer" onclick="route('ads')">Watch an ad!</span></div>`;
+    return;
+  }
+  feedEl.innerHTML=txns.map(t=>`
+    <div class="act-r">
+      <div class="act-ico" style="background:${t.type==='ad'?'rgba(139,92,246,.15)':'rgba(6,182,212,.15)'}">${t.type==='ad'?'📺':'✅'}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:500">${t.label}</div><div style="font-size:11px;color:var(--t3)">${timeAgo(t.ts)}</div></div>
+      <div style="font-weight:700;font-size:14px;color:var(--green)">+${t.xp} XP</div>
+    </div>`).join('');
+};
+
+/* ============ ADS ============ */
+let adInterval=null,cdInterval=null,adWatched=0;
+const AD_DUR=30;
+const AD_COPIES=[
+  '🚀 Discover the app changing how people invest. Get your first trade free!',
+  '🎮 Play the #1 strategy game loved by 50M players. Build your empire!',
+  '💳 Get 5% cashback on every purchase. Apply for our premium card in minutes!',
+  '🏋️ Transform your body in 30 days with AI-powered fitness. Start free!',
+  '📚 Learn any skill in under an hour a day. 10,000+ courses available!'
+];
+
+function adState(name){
+  ['idle','watching','cooldown','limit'].forEach(s=>{
+    document.getElementById('ad-'+s).style.display=s===name?'':'none';
+  });
+}
+
+pages.ads=function(){
+  const u=getUser();if(!u)return;
+  const today=getAdsToday(u.id).length;
+  document.getElementById('ad-today').textContent=today;
+  if(today>=MAX_ADS_DAY) adState('limit');
+  else adState('idle');
+};
+
+function startAd(){
+  const u=getUser();if(!u)return;
+  if(getAdsToday(u.id).length>=MAX_ADS_DAY){adState('limit');return;}
+  adState('watching');
+  adWatched=0;
+  document.getElementById('ad-copy').textContent=AD_COPIES[Math.floor(Math.random()*AD_COPIES.length)];
+  const circ=document.getElementById('t-circle');
+  const CIRC=2*Math.PI*68; // ~427
+  circ.style.strokeDasharray=CIRC;circ.style.strokeDashoffset=CIRC;
+  void circ.offsetWidth;
+
+  adInterval=setInterval(()=>{
+    adWatched++;
+    const rem=AD_DUR-adWatched;
+    const pct=adWatched/AD_DUR;
+    document.getElementById('t-num').textContent=rem;
+    document.getElementById('ad-prog').style.width=(pct*100)+'%';
+    circ.style.strokeDashoffset=CIRC*(1-pct);
+    if(adWatched>=AD_DUR){clearInterval(adInterval);completeAd();}
+  },1000);
+}
+
+function completeAd(){
+  const u=getUser();if(!u)return;
+  const db=getDB();
+  db.adViews.push({uid:u.id,xp:XP_PER_AD,ts:new Date().toISOString()});
+  u.xp+=XP_PER_AD; u.ads_total=(u.ads_total||0)+1;
+  const idx=db.users.findIndex(x=>x.id===u.id);
+  if(idx>=0) db.users[idx]=u;
+  saveDB(db);setUser(u);
+  refreshTopbar();
+
+  const today=getAdsToday(u.id).length;
+  document.getElementById('ad-today').textContent=today;
+
+  modal(`
+    <div style="text-align:center">
+      <div style="font-size:56px;margin-bottom:13px;animation:zin .5s ease">🎉</div>
+      <h2 style="font-family:var(--fd);font-size:20px;font-weight:800;margin-bottom:5px">Ad Completed!</h2>
+      <div style="font-family:var(--fd);font-size:48px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:12px 0">+${XP_PER_AD} XP</div>
+      <div style="font-size:13px;color:var(--t2)">Total: <strong style="color:var(--t1)">${fmtXP(u.xp)}</strong></div>
+      <div style="font-size:12px;color:var(--t3);margin-top:4px">${today}/${MAX_ADS_DAY} ads today</div>
+      <div style="display:flex;gap:11px;margin-top:20px">
+        <button class="btn btn-s btn-fw" onclick="this.closest('.overlay').remove();startCooldown()">Watch Another</button>
+        <button class="btn btn-p btn-fw" onclick="this.closest('.overlay').remove();route('wallet')">View Wallet</button>
+      </div>
+    </div>`);
+}
+
+function startCooldown(){
+  const u=getUser();if(!u)return;
+  if(getAdsToday(u.id).length>=MAX_ADS_DAY){adState('limit');return;}
+  adState('cooldown');
+  let rem=AD_COOLDOWN;
+  document.getElementById('cd-timer').textContent=rem+'s';
+  cdInterval=setInterval(()=>{
+    rem--;
+    document.getElementById('cd-timer').textContent=rem+'s';
+    if(rem<=0){clearInterval(cdInterval);adState('idle');}
+  },1000);
+}
+
+/* ============ TASKS ============ */
+const catCfg={
+  survey:{icon:'📋',bg:'rgba(6,182,212,.15)'},
+  offer:{icon:'🎁',bg:'rgba(139,92,246,.15)'},
+  gaming:{icon:'🎮',bg:'rgba(16,185,129,.15)'},
+  install:{icon:'📲',bg:'rgba(245,158,11,.15)'},
+  video:{icon:'📺',bg:'rgba(239,68,68,.15)'},
+  purchase:{icon:'💳',bg:'rgba(245,158,11,.15)'},
+};
+const diffColors={easy:'rgba(16,185,129,.12)/color:#34d399;border:1px solid rgba(16,185,129,.2)',medium:'rgba(245,158,11,.12)/color:#fbbf24;border:1px solid rgba(245,158,11,.2)',hard:'rgba(239,68,68,.12)/color:#f87171;border:1px solid rgba(239,68,68,.2)'};
+
+function renderTaskCard(t,uid){
+  const c=catCfg[t.cat]||{icon:'⭐',bg:'rgba(139,92,246,.15)'};
+  const done=hasCompletedTask(uid,t.id);
+  const dc=t.diff==='easy'?'background:rgba(16,185,129,.12);color:#34d399;border:1px solid rgba(16,185,129,.2)':t.diff==='medium'?'background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.2)':'background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.2)';
+  return `<div class="t-card ${done?'done':''}">
+    <div class="t-head"><div class="t-icon2" style="background:${c.bg}">${c.icon}</div><div><div class="t-name">${t.name}</div><div class="t-prov">via ${t.provider}</div></div></div>
+    <div class="t-desc">${t.desc}</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap"><span class="badge" style="${dc}">${t.diff.charAt(0).toUpperCase()+t.diff.slice(1)}</span><span class="badge bc">⏱ ${t.time}</span></div>
+    <div class="t-foot">
+      <div><div class="t-rew">+${Number(t.xp).toLocaleString()} XP</div><div class="t-rew-sub">≈ ${xpToUsd(t.xp)}</div></div>
+      ${done?`<button class="btn btn-s btn-sm" disabled>✅ Done</button>`:`<button class="btn btn-p btn-sm" onclick="completeTask('${t.id}',this)">Start →</button>`}
+    </div>
+  </div>`;
+}
+
+function filterTasks(f){
+  const u=getUser();if(!u)return;
+  document.querySelectorAll('#task-filters button').forEach(b=>{
+    const isSel=b.dataset.f===f;
+    b.style.background=isSel?'rgba(139,92,246,.15)':'';
+    b.style.color=isSel?'var(--purple-l)':'';
+    b.style.border=isSel?'1px solid rgba(139,92,246,.2)':'1px solid var(--border)';
+  });
+  const filtered=f==='all'?TASKS_DATA:TASKS_DATA.filter(t=>t.cat===f);
+  document.getElementById('tasks-grid').innerHTML=filtered.map(t=>renderTaskCard(t,u.id)).join('');
+}
+
+pages.tasks=function(){
+  const u=getUser();if(!u)return;
+  filterTasks('all');
+};
+
+function completeTask(tid,btn){
+  const u=getUser();if(!u)return;
+  if(hasCompletedTask(u.id,tid)){toast('warning','Already done','You completed this task already.');return;}
+  const task=TASKS_DATA.find(t=>t.id===tid);if(!task)return;
+  const orig=btn.innerHTML;
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+  setTimeout(()=>{
+    const db=getDB();
+    db.taskCompletions.push({uid:u.id,tid,name:task.name,xp:task.xp,ts:new Date().toISOString()});
+    u.xp+=task.xp; u.tasks_total=(u.tasks_total||0)+1;
+    const idx=db.users.findIndex(x=>x.id===u.id);
+    if(idx>=0) db.users[idx]=u;
+    saveDB(db);setUser(u);refreshTopbar();
+    btn.closest('.t-card').classList.add('done');
+    btn.innerHTML='✅ Done';
+    modal(`<div style="text-align:center">
+      <div style="font-size:52px;margin-bottom:12px">🏆</div>
+      <h2 style="font-family:var(--fd);font-size:19px;font-weight:800;margin-bottom:5px">Task Complete!</h2>
+      <p style="color:var(--t2);font-size:13px">${task.name}</p>
+      <div style="font-family:var(--fd);font-size:46px;font-weight:800;background:var(--gp);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:12px 0">+${task.xp} XP</div>
+      <div style="font-size:13px;color:var(--t2)">Balance: <strong style="color:var(--t1)">${fmtXP(u.xp)}</strong></div>
+      <div style="display:flex;gap:11px;margin-top:18px">
+        <button class="btn btn-s btn-fw" onclick="this.closest('.overlay').remove()">Keep Going</button>
+        <button class="btn btn-p btn-fw" onclick="this.closest('.overlay').remove();route('wallet')">View Wallet</button>
+      </div></div>`);
+  },1200);
+}
+
+/* ============ WALLET ============ */
+pages.wallet=function(){
+  const u=getUser();if(!u)return;
+  document.getElementById('wl-xp').textContent=fmtXP(u.xp);
+  document.getElementById('wl-usd').textContent=xpToUsd(u.xp);
+  const txns=getTxns(u.id);
+  const adXP=txns.filter(t=>t.type==='ad').reduce((s,t)=>s+t.xp,0);
+  const taskXP=txns.filter(t=>t.type==='task').reduce((s,t)=>s+t.xp,0);
+  document.getElementById('wl-ads-xp').textContent=fmtXP(adXP);
+  document.getElementById('wl-ads-usd').textContent=xpToUsd(adXP);
+  document.getElementById('wl-tasks-xp').textContent=fmtXP(taskXP);
+  document.getElementById('wl-tasks-usd').textContent=xpToUsd(taskXP);
+  document.getElementById('wl-ref-xp').textContent=fmtXP(u.referral_xp||0);
+  document.getElementById('wl-ref-usd').textContent=xpToUsd(u.referral_xp||0);
+  document.getElementById('wl-txn-count').textContent=txns.length+' total';
+  const txnEl=document.getElementById('wl-txns');
+  if(!txns.length){txnEl.innerHTML=`<div style="text-align:center;padding:28px;color:var(--t3);font-size:13px">No transactions yet. <span style="color:var(--purple-l);cursor:pointer" onclick="route('ads')">Start earning!</span></div>`;return;}
+  txnEl.innerHTML=txns.map(t=>`<div class="txn-r">
+    <div class="txn-ico" style="background:${t.type==='ad'?'rgba(139,92,246,.15)':'rgba(6,182,212,.15)'}">${t.type==='ad'?'📺':'✅'}</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:500">${t.label}</div><div style="font-size:11px;color:var(--t3)">${timeAgo(t.ts)}</div></div>
+    <div style="font-weight:700;font-size:14px;color:var(--green)">+${t.xp} XP</div>
+  </div>`).join('');
+};
+
+/* ============ WITHDRAW ============ */
+const WD_METHODS=[
+  {id:'usdt',sym:'₮',label:'USDT (TRC-20)',type:'Crypto',min:5,fee:1,time:'Instant'},
+  {id:'btc',sym:'₿',label:'Bitcoin (BTC)',type:'Crypto',min:10,fee:0.5,time:'~1 hour'},
+  {id:'paypal',sym:'💙',label:'PayPal',type:'Fiat',min:5,fee:0,time:'1-2 days'},
+  {id:'bank',sym:'🏦',label:'Bank Transfer',type:'Fiat',min:20,fee:0,time:'3-5 days'},
+];
+let wdMethod=null;
+
+pages.withdraw=function(){
+  const u=getUser();if(!u)return;
+  document.getElementById('wd-avail').textContent=fmtXP(u.xp);
+  document.getElementById('wd-avail-usd').textContent='≈ '+xpToUsd(u.xp);
+  // Render methods
+  document.getElementById('wd-methods').innerHTML=WD_METHODS.map(m=>`
+    <div class="m-card" id="m-${m.id}" onclick="selWdMethod(${JSON.stringify(m).replace(/"/g,"'")})"">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><span class="m-sym">${m.sym}</span><div><div class="m-name">${m.label}</div><div class="m-type">${m.type}</div></div></div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap">
+        <span style="font-size:11px;color:var(--t2);background:rgba(255,255,255,.05);padding:3px 8px;border-radius:6px">Min $${m.min}</span>
+        <span style="font-size:11px;color:var(--t2);background:rgba(255,255,255,.05);padding:3px 8px;border-radius:6px">${m.fee?`${m.fee}% fee`:'No fee'}</span>
+        <span style="font-size:11px;color:var(--t2);background:rgba(255,255,255,.05);padding:3px 8px;border-radius:6px">⏱ ${m.time}</span>
+      </div>
+    </div>`).join('');
+  selWdMethod(WD_METHODS[0]);
+  renderWdHistory();
+};
+
+function selWdMethod(m){
+  if(typeof m==='string') m=JSON.parse(m.replace(/'/g,'"'));
+  wdMethod=m;
+  document.querySelectorAll('.m-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('m-'+m.id)?.classList.add('sel');
+  const labels={usdt:'USDT Wallet Address (TRC-20)',btc:'Bitcoin Address',paypal:'PayPal Email',bank:'IBAN / Account Number'};
+  document.getElementById('wd-dest-lbl').textContent=labels[m.id]||'Destination';
+  document.getElementById('sm-meth').textContent=m.label;
+  document.getElementById('sm-fee').textContent=m.fee?`${m.fee}%`:'Free';
+  document.getElementById('sm-time').textContent=m.time;
+  updateWdSummary();
+}
+
+function updateWdSummary(){
+  const amt=parseFloat(document.getElementById('wd-amt').value)||0;
+  const xp=amt*XP_TO_USD;
+  const fee=wdMethod?(amt*(wdMethod.fee||0)/100):0;
+  document.getElementById('sm-amt').textContent=fmtUsd(amt);
+  document.getElementById('sm-xp').textContent=Number(xp).toLocaleString()+' XP';
+  document.getElementById('sm-recv').textContent=fmtUsd(amt-fee);
+  document.getElementById('wd-xp-hint').textContent=`= ${Number(xp).toLocaleString()} XP`;
+}
+
+function wdSetMax(){
+  const u=getUser();if(!u)return;
+  document.getElementById('wd-amt').value=Math.floor(u.xp/XP_TO_USD*100)/100;
+  updateWdSummary();
+}
+
+function submitWd(){
+  const u=getUser();if(!u)return;
+  const err=document.getElementById('wd-err');
+  const amt=parseFloat(document.getElementById('wd-amt').value);
+  const dest=document.getElementById('wd-dest').value.trim();
+  err.style.display='none';
+  if(!wdMethod){err.textContent='Select a withdrawal method.';err.style.display='block';return}
+  if(!amt||amt<5){err.textContent='Minimum withdrawal is $5.00.';err.style.display='block';return}
+  if(!dest){err.textContent='Enter a destination address or email.';err.style.display='block';return}
+  if(amt*XP_TO_USD>u.xp){err.textContent=`Insufficient XP. Need ${amt*XP_TO_USD} but have ${u.xp}.`;err.style.display='block';return}
+
+  const db=getDB();
+  const wd={id:'wd_'+Date.now(),uid:u.id,amount:amt,xp:amt*XP_TO_USD,method:wdMethod.id,dest,status:'pending',ts:new Date().toISOString()};
+  db.withdrawals.push(wd);
+  u.xp-=amt*XP_TO_USD;
+  const idx=db.users.findIndex(x=>x.id===u.id);
+  if(idx>=0) db.users[idx]=u;
+  saveDB(db);setUser(u);refreshTopbar();
+  document.getElementById('wd-avail').textContent=fmtXP(u.xp);
+  document.getElementById('wd-avail-usd').textContent='≈ '+xpToUsd(u.xp);
+  document.getElementById('wd-amt').value='';
+  document.getElementById('wd-dest').value='';
+  updateWdSummary();
+  renderWdHistory();
+  modal(`<div style="text-align:center">
+    <div style="font-size:52px;margin-bottom:13px">🎉</div>
+    <h2 style="font-family:var(--fd);font-size:19px;font-weight:800;margin-bottom:5px">Request Submitted!</h2>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:11px;padding:14px;margin:14px 0;font-size:13px;text-align:left">
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span style="color:var(--t2)">Amount</span><strong style="color:var(--gold)">${fmtUsd(amt)}</strong></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:7px"><span style="color:var(--t2)">Method</span><strong>${wdMethod.label}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--t2)">ETA</span><strong>${wdMethod.time}</strong></div>
+    </div>
+    <button class="btn btn-p btn-fw" onclick="this.closest('.overlay').remove()">Done</button>
+  </div>`);
+}
+
+function renderWdHistory(){
+  const u=getUser();if(!u)return;
+  const wds=getDB().withdrawals.filter(w=>w.uid===u.id);
+  const el=document.getElementById('wd-history');
+  if(!wds.length){el.innerHTML=`<div style="text-align:center;padding:18px;color:var(--t3);font-size:12px">No withdrawals yet</div>`;return;}
+  const mSym={usdt:'₮',btc:'₿',paypal:'💙',bank:'🏦'};
+  el.innerHTML=wds.slice(-5).reverse().map(w=>`<div class="h-row">
+    <span style="font-size:21px">${mSym[w.method]||'💳'}</span>
+    <div style="flex:1"><div style="font-size:13px;font-weight:500">${fmtUsd(w.amount)} via ${w.method.toUpperCase()}</div><div style="font-size:11px;color:var(--t3)">${timeAgo(w.ts)}</div></div>
+    <span class="badge bo">${w.status}</span>
+  </div>`).join('');
+}
+
+/* ============ REFERRALS ============ */
+pages.referrals=function(){
+  const u=getUser();if(!u)return;
+  const code=u.referral_code||'—';
+  const url=`https://pointify.app/signup?ref=${code}`;
+  document.getElementById('ref-code').textContent=code;
+  document.getElementById('ref-url-el').textContent=url;
+  window._refUrl=url;
+
+  const db=getDB();
+  const refs=db.users.filter(x=>x.referred_by===u.id);
+  const thisMonth=refs.filter(r=>new Date(r.joined).getMonth()===new Date().getMonth()).length;
+  document.getElementById('ref-total').textContent=refs.length;
+  document.getElementById('ref-month').textContent=thisMonth;
+  document.getElementById('ref-xp').textContent=fmtXP(u.referral_xp||0);
+  document.getElementById('ref-usd').textContent=xpToUsd(u.referral_xp||0);
+
+  const el=document.getElementById('ref-list');
+  if(!refs.length){el.innerHTML=`<div style="text-align:center;padding:28px;color:var(--t3);font-size:13px">No referrals yet. Share your link!</div>`;return;}
+  el.innerHTML=refs.map(r=>`<div class="ref-r">
+    <div style="width:38px;height:38px;border-radius:11px;background:var(--go);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0">${(r.username||'?')[0].toUpperCase()}</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:600">${r.username}</div><div style="font-size:11px;color:var(--t3)">Joined ${timeAgo(r.joined)}</div></div>
+    <div style="font-weight:700;color:var(--gold);font-size:13px">+50 XP</div>
+  </div>`).join('');
+};
+
+function copyRefLink(){
+  const url=window._refUrl||document.getElementById('ref-url-el')?.textContent;
+  if(!url)return;
+  navigator.clipboard.writeText(url).then(()=>toast('success','Copied!','Share it with friends to earn XP'));
+}
+function shareTwitterRef(){
+  const url=window._refUrl||'';
+  const t=encodeURIComponent(`Earning real money with Pointify! Watch ads & get paid 🎉 Join with my link: ${url}`);
+  window.open(`https://twitter.com/intent/tweet?text=${t}`,'_blank');
+}
+
+/* ============ PROFILE ============ */
+pages.profile=function(){
+  const u=getUser();if(!u)return;
+  document.getElementById('pr-av').textContent=(u.username||'?')[0].toUpperCase();
+  document.getElementById('pr-name').textContent=u.username||'—';
+  document.getElementById('pr-email').textContent=u.email||'—';
+  document.getElementById('pr-xp').textContent=fmtXP(u.xp);
+  document.getElementById('pr-ads').textContent=u.ads_total||0;
+  document.getElementById('pr-tasks').textContent=u.tasks_total||0;
+  document.getElementById('pr-code').textContent=u.referral_code||'—';
+  document.getElementById('pr-edit-user').value=u.username||'';
+  document.getElementById('pr-edit-email').value=u.email||'';
+};
+
+/* ============ INIT ============ */
+document.addEventListener('DOMContentLoaded',()=>{
+  // Set up page shell CSS
+  document.querySelectorAll('.page-shell').forEach(p=>{
+    p.style.display='none';
+  });
+  document.querySelectorAll('.page-shell').forEach(p=>{
+    p.classList.remove('active');
+    p.style.display='';
+  });
+  // Hide inactive shells via class
+  const style=document.createElement('style');
+  style.textContent='.page-shell{display:none}.page-shell.active{display:block}';
+  document.head.appendChild(style);
+
+  route(isLoggedIn()?'dashboard':'landing');
+});
+</script>
+</body>
+</html>
